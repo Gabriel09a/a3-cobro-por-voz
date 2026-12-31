@@ -5,6 +5,10 @@ plugins {
 android {
     namespace = "com.a3.cobrosporvoz"
     compileSdk = 35
+    compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
     defaultConfig {
         applicationId = "com.a3.cobrosporvoz"
         minSdk = 23
