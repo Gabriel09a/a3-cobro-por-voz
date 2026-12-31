@@ -1,10 +1,11 @@
-
 name: Build A3 Cobros por Voz
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
+      - mejoras-a3-cobros
 
 jobs:
   build:
