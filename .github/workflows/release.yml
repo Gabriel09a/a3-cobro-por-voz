@@ -1,0 +1,72 @@
+name: Release A3 Cobros por Voz
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Verificar secretos de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.A3_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.A3_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.A3_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.A3_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Faltan secretos de firma A3. No se generará un APK release sin firma."
+            exit 1
+          fi
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+
+      - name: Instalar componentes
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Preparar clave de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.A3_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/a3-release.jks"
+          chmod 600 "$RUNNER_TEMP/a3-release.jks"
+
+      - name: Compilar APK Release firmado
+        env:
+          A3_KEYSTORE_PATH: ${{ runner.temp }}/a3-release.jks
+          A3_KEYSTORE_PASSWORD: ${{ secrets.A3_KEYSTORE_PASSWORD }}
+          A3_KEY_ALIAS: ${{ secrets.A3_KEY_ALIAS }}
+          A3_KEY_PASSWORD: ${{ secrets.A3_KEY_PASSWORD }}
+        run: gradle assembleRelease
+
+      - name: Guardar APK Release
+        uses: actions/upload-artifact@v4
+        with:
+          name: A3-Cobros-por-Voz-Release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Limpiar clave temporal
+        if: always()
+        run: rm -f "$RUNNER_TEMP/a3-release.jks"
