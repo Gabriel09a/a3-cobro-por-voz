@@ -20,30 +20,31 @@ android {
         versionName = "0.2"
     }
 
-    signingConfigs {
-        create("release") {
-            val storeFilePath = System.getenv("A3_KEYSTORE_PATH")
-            val storePasswordValue = System.getenv("A3_KEYSTORE_PASSWORD")
-            val keyAliasValue = System.getenv("A3_KEY_ALIAS")
-            val keyPasswordValue = System.getenv("A3_KEY_PASSWORD")
+    // Release signing is configured only from GitHub Actions secrets.
+    // Never store keystore files or passwords in the repository.
+    val keystorePath = System.getenv("A3_KEYSTORE_PATH")
+    val keystorePassword = System.getenv("A3_KEYSTORE_PASSWORD")
+    val keyAliasValue = System.getenv("A3_KEY_ALIAS")
+    val keyPasswordValue = System.getenv("A3_KEY_PASSWORD")
 
-            if (!storeFilePath.isNullOrBlank() &&
-                !storePasswordValue.isNullOrBlank() &&
-                !keyAliasValue.isNullOrBlank() &&
-                !keyPasswordValue.isNullOrBlank()
-            ) {
-                storeFile = file(storeFilePath)
-                storePassword = storePasswordValue
+    if (!keystorePath.isNullOrBlank() &&
+        !keystorePassword.isNullOrBlank() &&
+        !keyAliasValue.isNullOrBlank() &&
+        !keyPasswordValue.isNullOrBlank()
+    ) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = keystorePassword
                 keyAlias = keyAliasValue
                 keyPassword = keyPasswordValue
             }
         }
-    }
-
-    buildTypes {
-        getByName("release") {
-            signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+        buildTypes {
+            getByName("release") {
+                signingConfig = signingConfigs.getByName("release")
+                isMinifyEnabled = false
+            }
         }
     }
 }
